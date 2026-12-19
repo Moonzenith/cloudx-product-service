@@ -1,4 +1,4 @@
 node_modules/
-.severless/
+.serverless/
 .env
 .env.*
