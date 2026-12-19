@@ -1,0 +1,29 @@
+service: cloudx-product-service
+frameworkVersion: '4'
+provider:
+  name: aws
+  runtime: nodejs22.x
+  region: us-east-1
+  logRetentionInDays: 14
+  httpApi:
+    cors:
+      allowedOrigins:
+        - https://dc8qooyhbilib.cloudfront.net
+        - http://127.0.0.1:4173
+      allowedMethods:
+        - GET
+        - OPTIONS
+
+functions:
+  getProductsList:
+    handler: src/handlers/getProductsList.handler
+    events:
+      - httpApi:
+          method: GET
+          path: /products
+  getProductsById:
+    handler: src/handlers/getProductsById.handler
+    events:
+      - httpApi:
+          method: GET
+          path: /products/{productId}
