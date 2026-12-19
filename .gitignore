@@ -1,0 +1,4 @@
+node_modules/
+.severless/
+.env
+.env.*
