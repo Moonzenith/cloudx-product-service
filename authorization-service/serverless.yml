@@ -1,0 +1,28 @@
+service: cloudx-authorization-service
+frameworkVersion: '4'
+configValidationMode: error
+useDotenv: true
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  region: us-east-1
+  stage: task7
+  logRetentionInDays: 14
+
+functions:
+  basicAuthorizer:
+    handler: src/handlers/basicAuthorizer.handler
+    environment:
+      Moonzenith: ${env:Moonzenith}
+
+package:
+  patterns:
+    - '!.env'
+    - '!.env.*'
+
+resources:
+  Outputs:
+    BasicAuthorizerArn:
+      Value:
+        Fn::GetAtt: [BasicAuthorizerLambdaFunction, Arn]
