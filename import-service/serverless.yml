@@ -1,0 +1,88 @@
+service: cloudx-import-service
+frameworkVersion: '4'
+configValidationMode: error
+
+functions:
+  importProductsFile:
+    handler: src/handlers/importProductsFile.handler
+    events:
+      - http:
+          method: GET
+          path: /import
+          authorizer: aws_iam
+          request:
+            parameters:
+              querystrings:
+                name: true
+    iam:
+      role:
+        statements:
+          - Effect: Allow
+            Action: s3:PutObject
+            Resource:
+              Fn::Join:
+                - ''
+                - - Fn::GetAtt: [ImportBucket, Arn]
+                  - '/uploaded/*'
+  importFileParser:
+    handler: src/handlers/importFileParser.handler
+    iam:
+      role:
+        statements:
+          - Effect: Allow
+            Action: s3:GetObject
+            Resource:
+              Fn::Join:
+                - ''
+                - - Fn::GetAtt: [ImportBucket, Arn]
+                  - '/uploaded/*'
+    events:
+      - s3:
+          bucket:
+            Ref: ImportBucket
+          existing: true
+          event: s3:ObjectCreated:*
+          rules:
+            - prefix: uploaded/
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  region: us-east-1
+  stage: task5
+  logRetentionInDays: 14
+  environment:
+    IMPORT_BUCKET_NAME:
+      Ref: ImportBucket
+
+resources:
+  Resources:
+    ImportBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: true
+          IgnorePublicAcls: true
+          BlockPublicPolicy: true
+          RestrictPublicBuckets: true
+        OwnershipControls:
+          Rules:
+            - ObjectOwnership: BucketOwnerEnforced
+        BucketEncryption:
+          ServerSideEncryptionConfiguration:
+            - ServerSideEncryptionByDefault:
+                SSEAlgorithm: AES256
+        CorsConfiguration:
+          CorsRules:
+            - AllowedOrigins:
+                - https://dc8qooyhbilib.cloudfront.net
+                - http://127.0.0.1:4173
+              AllowedMethods:
+                - PUT
+              AllowedHeaders:
+                - Content-Type
+
+  Outputs:
+    ImportBucketName:
+      Value:
+        Ref: ImportBucket
