@@ -9,11 +9,24 @@ functions:
       - http:
           method: GET
           path: /import
-          authorizer: aws_iam
+          authorizer:
+            name: basicAuthorizer
+            arn: ${env:BASIC_AUTHORIZER_ARN}
+            type: token
+            identitySource: method.request.header.Authorization
+            resultTtlInSeconds: 0
           request:
             parameters:
               querystrings:
                 name: true
+          cors:
+            origins:
+              - https://dc8qooyhbilib.cloudfront.net
+              - http://127.0.0.1:4173
+            headers:
+              - Authorization
+              - Content-Type
+            allowCredentials: false
     iam:
       role:
         statements:
@@ -54,7 +67,7 @@ provider:
   name: aws
   runtime: nodejs22.x
   region: us-east-1
-  stage: task6
+  stage: task7
   logRetentionInDays: 14
   environment:
     IMPORT_BUCKET_NAME:
@@ -86,7 +99,15 @@ resources:
                 - PUT
               AllowedHeaders:
                 - Content-Type
-
+    Default4xxGatewayResponse:
+      Type: AWS::ApiGateway::GatewayResponse
+      Properties:
+        RestApiId:
+          Ref: ApiGatewayRestApi
+        ResponseType: DEFAULT_4XX
+        ResponseParameters:
+          gatewayresponse.header.Access-Control-Allow-Origin: "'*'"
+          gatewayresponse.header.Cache-Control: "'no-store'"
   Outputs:
     ImportBucketName:
       Value:
