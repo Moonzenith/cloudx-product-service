@@ -1,31 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import {
-  DynamoDBDocumentClient,
-  TransactWriteCommand,
-} from '@aws-sdk/lib-dynamodb';
-import { z } from 'zod';
 
-const productsTable = process.env.PRODUCTS_TABLE;
-const stockTable = process.env.STOCK_TABLE;
 
-if (!productsTable) {
-  throw new Error('Set PRODUCTS_TABLE');
-}
-
-if (!stockTable) {
-  throw new Error('Set STOCK_TABLE');
-}
-
-const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
-
-const createProductSchema = z.object({
-  title: z.string().trim().min(1),
-  description: z.string().trim().min(1),
-  price: z.number().int().positive(),
-  count: z.number().int().nonnegative(),
-  image: z.url().optional(),
-});
+import { createProductSchema } from '../schemas/createProduct';
+import { persistProduct } from '../services/persistProduct';
 
 function jsonResponse(statusCode: number, body: unknown) {
   return {
@@ -58,35 +35,9 @@ export async function handler(event: { body?: string }) {
     });
   }
 
-  const { title, description, price, count } = result.data;
-  const id = randomUUID();
-
-  const productItem = { id, title, description, price };
-  const stockItem = { product_id: id, count };
-
   try {
-    await db.send(
-      new TransactWriteCommand({
-        TransactItems: [
-          {
-            Put: {
-              TableName: productsTable,
-              Item: productItem,
-              ConditionExpression: 'attribute_not_exists(id)',
-            },
-          },
-          {
-            Put: {
-              TableName: stockTable,
-              Item: stockItem,
-              ConditionExpression: 'attribute_not_exists(product_id)',
-            },
-          },
-        ],
-      }),
-    );
-
-    return jsonResponse(201, { ...productItem, count });
+    const productItem = await persistProduct(randomUUID(), result.data);
+    return jsonResponse(201, productItem);
   } catch (error) {
     console.error('Error creating product:', error);
     return jsonResponse(500, { message: 'Internal server error' });
