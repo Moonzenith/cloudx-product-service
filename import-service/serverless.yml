@@ -26,6 +26,8 @@ functions:
                   - '/uploaded/*'
   importFileParser:
     handler: src/handlers/importFileParser.handler
+    environment:
+      CATALOG_QUEUE_URL: ${env:CATALOG_QUEUE_URL}
     iam:
       role:
         statements:
@@ -36,6 +38,9 @@ functions:
                 - ''
                 - - Fn::GetAtt: [ImportBucket, Arn]
                   - '/uploaded/*'
+          - Effect: Allow
+            Action: sqs:SendMessage
+            Resource: ${env:CATALOG_QUEUE_ARN}
     events:
       - s3:
           bucket:
@@ -49,7 +54,7 @@ provider:
   name: aws
   runtime: nodejs22.x
   region: us-east-1
-  stage: task5
+  stage: task6
   logRetentionInDays: 14
   environment:
     IMPORT_BUCKET_NAME:

@@ -65,6 +65,33 @@ functions:
           path: /products
           authorizer:
             type: aws_iam
+  catalogBatchProcess:
+    environment:
+      CREATE_PRODUCT_TOPIC_ARN:
+        Ref: CreateProductTopic
+    handler: src/handlers/catalogBatchProcess.handler
+    iam:
+      role:
+        statements:
+          - Effect: Allow
+            Action: dynamodb:PutItem
+            Resource:
+              - Fn::GetAtt: [DynamoDBProductsTable, Arn]
+              - Fn::GetAtt: [DynamoDBStockTable, Arn]
+            Condition:
+              StringEquals:
+                dynamodb:EnclosingOperation: TransactWriteItems
+          - Effect: Allow
+            Action: sns:Publish
+            Resource:
+              Ref: CreateProductTopic
+    timeout: 10
+    events:
+      - sqs:
+          arn:
+            Fn::GetAtt: [CatalogItemsQueue, Arn]
+          batchSize: 5
+          functionResponseType: ReportBatchItemFailures
 resources:
   Resources:
     DynamoDBProductsTable:
@@ -87,6 +114,20 @@ resources:
         KeySchema:
           - AttributeName: product_id
             KeyType: HASH
+    CatalogItemsQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        VisibilityTimeout: 60
+    CreateProductTopic:
+      Type: AWS::SNS::Topic
+      Properties: {}
+    CreateProductSubscription:
+      Type: AWS::SNS::Subscription
+      Properties:
+        Protocol: email
+        Endpoint: ${env:CATALOG_NOTIFICATION_EMAIL}
+        TopicArn:
+          Ref: CreateProductTopic
   Outputs:
     ProductsTableName:
       Value:
@@ -94,3 +135,6 @@ resources:
     StockTableName:
       Value:
         Ref: DynamoDBStockTable
+    CatalogItemsQueueUrl:
+      Value:
+        Ref: CatalogItemsQueue

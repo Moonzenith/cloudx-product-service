@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --import tsx --test \"tests/**/*.test.cjs\""
   },
   "keywords": [],
   "author": "",
@@ -12,11 +12,13 @@
   "type": "commonjs",
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/client-sqs": "^3.1194.0",
     "@aws-sdk/s3-request-presigner": "^3.1194.0",
     "csv-parser": "^3.2.1"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.165",
-    "@types/node": "^22.20.8"
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16"
   }
 }

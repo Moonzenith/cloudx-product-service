@@ -4,18 +4,20 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --import tsx --test \"tests/**/*.test.cjs\""
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@types/aws-lambda": "^8.10.165",
     "@types/node": "^22.20.8",
     "serverless": "^4.50.0",
     "tsx": "^4.23.16"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/client-sns": "^3.1194.0",
     "@aws-sdk/lib-dynamodb": "^3.1194.0",
     "zod": "^4.6.7"
   }
